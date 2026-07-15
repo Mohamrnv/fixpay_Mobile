@@ -129,8 +129,10 @@ class ServiceIcons {
 
   /// Get a short display name for category grid
   static String getCategoryDisplayName(String header) {
-    return header
-        .replaceAll(RegExp(r'[🛠🧹💆🚙🚚💡] '), '')
+    // All headers start with an emoji and a space. We split by space and skip the first item to safely remove the emoji.
+    String cleanHeader = header.split(' ').skip(1).join(' ');
+    
+    return cleanHeader
         .replaceAll('& Maintenance', '')
         .replaceAll('& Sanitation', '')
         .replaceAll('& Logistics', '')

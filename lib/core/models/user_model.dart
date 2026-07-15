@@ -54,7 +54,7 @@ class UserModel {
       bio: json['bio'],
       ssn: json['ssn'],
       avatar: json['profileImage'] ?? json['avatar'],
-      isVerified: json['isVerified'] ?? false,
+      isVerified: json['isVerified'] == true || (json['identityVerification']?['status'] == 'verified'),
       isEmailVerified: json['verifiedAt'] != null || json['isEmailVerified'] == true,
       identityStatus: json['identityVerification']?['status'] ?? 'unverified',
       rating: (json['rating'] ?? 0).toDouble(),

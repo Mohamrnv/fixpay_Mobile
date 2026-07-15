@@ -36,21 +36,67 @@ class TaskModel {
   });
 
   factory TaskModel.fromJson(Map<String, dynamic> json) {
+    final categoryData = json['categoryId'];
+    String? catId;
+    String catName = json['categoryName'] ?? json['service'] ?? '';
+    if (categoryData != null) {
+      if (categoryData is Map) {
+        catId = categoryData['_id']?.toString();
+        catName = categoryData['name']?.toString() ?? catName;
+      } else {
+        catId = categoryData.toString();
+      }
+    }
+
+    final customerData = json['customerId'];
+    String? custId;
+    String? custName;
+    if (customerData != null) {
+      if (customerData is Map) {
+        custId = customerData['_id']?.toString();
+        custName = customerData['name'] != null 
+          ? (customerData['name'] is Map 
+              ? "${customerData['name']['first'] ?? ''} ${customerData['name']['last'] ?? ''}".trim()
+              : customerData['name'].toString())
+          : customerData['userName']?.toString();
+      } else {
+        custId = customerData.toString();
+      }
+    }
+    custName = custName ?? json['userName'] ?? json['customerName'];
+
+    final workerData = json['workerId'];
+    String? workId;
+    String? workName;
+    if (workerData != null) {
+      if (workerData is Map) {
+        workId = workerData['_id']?.toString();
+        workName = workerData['name'] != null
+          ? (workerData['name'] is Map
+              ? "${workerData['name']['first'] ?? ''} ${workerData['name']['last'] ?? ''}".trim()
+              : workerData['name'].toString())
+          : workerData['userName']?.toString();
+      } else {
+        workId = workerData.toString();
+      }
+    }
+    workName = workName ?? json['workerName'];
+
     return TaskModel(
       id: json['_id'] ?? json['id'] ?? '',
       title: json['title'] ?? json['description']?.toString().substring(0, 30) ?? 'Task',
       description: json['description'] ?? '',
-      service: json['categoryName'] ?? json['service'] ?? '',
-      categoryId: json['categoryId']?.toString(),
+      service: catName,
+      categoryId: catId,
       location: json['location'] ?? json['address'] ?? '',
       budget: (json['budget'] ?? json['price'] ?? 0).toDouble(),
       status: json['status'] ?? 'open',
       time: json['scheduledTime'] ?? json['time'],
       posted: json['createdAt'],
-      customerId: json['userId']?.toString(),
-      workerId: json['workerId']?.toString(),
-      customerName: json['userName'] ?? json['customerName'],
-      workerName: json['workerName'],
+      customerId: custId ?? json['userId']?.toString(),
+      workerId: workId,
+      customerName: custName,
+      workerName: workName,
       images: List<String>.from(json['images'] ?? []),
       rating: json['rating']?.toDouble(),
     );
@@ -62,6 +108,7 @@ class TaskModel {
       case 'accepted':
         return 'ASSIGNED';
       case 'open':
+        return 'OPEN';
       case 'pending':
         return 'PENDING';
       case 'completed':
@@ -80,7 +127,10 @@ class OfferModel {
   final String taskId;
   final String workerId;
   final String? workerName;
+  final double? workerRating;
+  final String? workerAvatar;
   final double price;
+  final String? message;
   final String? estimatedTime;
   final String status;
 
@@ -89,19 +139,46 @@ class OfferModel {
     required this.taskId,
     required this.workerId,
     this.workerName,
+    this.workerRating,
+    this.workerAvatar,
     required this.price,
+    this.message,
     this.estimatedTime,
     required this.status,
   });
 
   factory OfferModel.fromJson(Map<String, dynamic> json) {
+    final workerData = json['workerId'];
+    String workId = '';
+    String? workName;
+    double? workRating;
+    String? workAvatar;
+
+    if (workerData is Map) {
+      workId = workerData['_id']?.toString() ?? '';
+      final nameRaw = workerData['name'];
+      if (nameRaw is Map) {
+        workName = '${nameRaw['first'] ?? ''} ${nameRaw['last'] ?? ''}'.trim();
+      } else if (nameRaw is String) {
+        workName = nameRaw;
+      }
+      workName = workName?.isEmpty ?? true ? workerData['userName']?.toString() : workName;
+      workRating = workerData['rating'] != null ? (workerData['rating'] as num).toDouble() : null;
+      workAvatar = workerData['avatar']?.toString();
+    } else {
+      workId = workerData?.toString() ?? json['workerId']?.toString() ?? '';
+    }
+
     return OfferModel(
       id: json['_id'] ?? json['id'] ?? '',
       taskId: json['taskId']?.toString() ?? '',
-      workerId: json['workerId']?.toString() ?? '',
-      workerName: json['workerName'],
+      workerId: workId,
+      workerName: workName ?? json['workerName'],
+      workerRating: workRating,
+      workerAvatar: workAvatar,
       price: (json['price'] ?? 0).toDouble(),
-      estimatedTime: json['estimatedTime'],
+      message: json['message']?.toString(),
+      estimatedTime: json['estimatedTime']?.toString(),
       status: json['status'] ?? 'pending',
     );
   }

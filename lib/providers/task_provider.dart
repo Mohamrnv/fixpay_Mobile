@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:fixpay_app/core/models/task_models.dart';
 import 'package:fixpay_app/core/services/api_service.dart';
 import 'package:fixpay_app/core/constants/api_constants.dart';
@@ -34,7 +35,7 @@ class TaskProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await _api.get(ApiConstants.workerTasks);
-      final list = response.data['tasks'] ?? response.data['data'] ?? [];
+      final list = response.data['data']?['tasks'] ?? response.data['tasks'] ?? [];
       _availableTasks =
           (list as List).map((j) => TaskModel.fromJson(j)).toList();
     } catch (_) {}
@@ -47,7 +48,7 @@ class TaskProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await _api.get(ApiConstants.customerTasks);
-      final list = response.data['tasks'] ?? response.data['data'] ?? [];
+      final list = response.data['data']?['tasks'] ?? response.data['tasks'] ?? [];
       _customerTasks =
           (list as List).map((j) => TaskModel.fromJson(j)).toList();
     } catch (_) {}
@@ -60,7 +61,7 @@ class TaskProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await _api.get(ApiConstants.completedTasks);
-      final list = response.data['tasks'] ?? response.data['data'] ?? [];
+      final list = response.data['data']?['tasks'] ?? response.data['tasks'] ?? [];
       _completedTasks =
           (list as List).map((j) => TaskModel.fromJson(j)).toList();
     } catch (_) {}
@@ -71,7 +72,7 @@ class TaskProvider extends ChangeNotifier {
   Future<void> fetchWorkerAssigned() async {
     try {
       final response = await _api.get(ApiConstants.workerAssigned);
-      final list = response.data['tasks'] ?? response.data['data'] ?? [];
+      final list = response.data['data']?['tasks'] ?? response.data['tasks'] ?? [];
       _workerAssigned =
           (list as List).map((j) => TaskModel.fromJson(j)).toList();
       notifyListeners();
@@ -133,23 +134,48 @@ class TaskProvider extends ChangeNotifier {
 
   Future<void> fetchTaskOffers(String taskId) async {
     try {
+      debugPrint('[TaskProvider] fetchTaskOffers: GET /tasks/$taskId/offers');
       final response = await _api.get(ApiConstants.taskOffers(taskId));
-      final list = response.data['offers'] ?? response.data['data'] ?? [];
-      _taskOffers =
-          (list as List).map((j) => OfferModel.fromJson(j)).toList();
+      debugPrint('[TaskProvider] fetchTaskOffers response: ${response.data}');
+      final body = response.data;
+      // Backend: { status, data: { offers: [...] } }
+      List<dynamic> list = [];
+      if (body['data'] is Map && body['data']['offers'] is List) {
+        list = body['data']['offers'] as List;
+      } else if (body['data'] is List) {
+        list = body['data'] as List;
+      } else if (body['offers'] is List) {
+        list = body['offers'] as List;
+      }
+      debugPrint('[TaskProvider] fetchTaskOffers parsed ${list.length} offers');
+      _taskOffers = list.map((j) => OfferModel.fromJson(j as Map<String, dynamic>)).toList();
       notifyListeners();
-    } catch (_) {}
+    } catch (e, stack) {
+      debugPrint('[TaskProvider] fetchTaskOffers ERROR: $e');
+      debugPrint('[TaskProvider] fetchTaskOffers STACK: $stack');
+    }
   }
 
-  Future<bool> submitOffer(String taskId, double price) async {
+  Future<String?> submitOffer(String taskId, double price, {String message = ''}) async {
     try {
-      await _api.post(ApiConstants.createOffer, data: {
+      debugPrint('[TaskProvider] submitOffer: taskId=$taskId price=$price message=$message');
+      final response = await _api.post(ApiConstants.createOffer, data: {
         'taskId': taskId,
         'price': price,
+        'message': message,
       });
-      return true;
-    } catch (_) {
-      return false;
+      debugPrint('[TaskProvider] submitOffer SUCCESS: ${response.data}');
+      return null; // null = success
+    } on DioException catch (e) {
+      debugPrint('[TaskProvider] submitOffer ERROR: ${e.response?.data}');
+      final errorData = e.response?.data;
+      if (errorData is Map && errorData['message'] != null) {
+        return errorData['message'].toString();
+      }
+      return 'Failed to submit offer. You may have already submitted one for this task.';
+    } catch (e) {
+      debugPrint('[TaskProvider] submitOffer ERROR: $e');
+      return e.toString();
     }
   }
 
@@ -162,14 +188,40 @@ class TaskProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> counterOffer(String offerId, double price) async {
+  Future<bool> counterOffer(String offerId, double price, {String? message}) async {
     try {
       await _api.patch(ApiConstants.counterOffer(offerId), data: {
         'price': price,
+        if (message != null && message.isNotEmpty) 'message': message,
       });
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<bool> respondToCounter(String offerId, double price, {String? message}) async {
+    try {
+      await _api.patch(ApiConstants.respondOffer(offerId), data: {
+        'price': price,
+        if (message != null && message.isNotEmpty) 'message': message,
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<OfferModel?> fetchMyOfferForTask(String taskId) async {
+    try {
+      final response = await _api.get(ApiConstants.myOfferForTask(taskId));
+      if (response.data['data']?['offer'] != null) {
+        return OfferModel.fromJson(response.data['data']['offer'] as Map<String, dynamic>);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[TaskProvider] fetchMyOfferForTask ERROR: $e');
+      return null;
     }
   }
 
@@ -181,6 +233,21 @@ class TaskProvider extends ChangeNotifier {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Fetch a full user profile by ID (includes phoneNumber, rating, name, etc.)
+  Future<Map<String, dynamic>?> fetchUserById(String userId) async {
+    try {
+      final response = await _api.get(ApiConstants.userById(userId));
+      final data = response.data;
+      // Backend may return the user directly or wrapped in data/user key
+      if (data is Map) {
+        return (data['data'] ?? data['user'] ?? data) as Map<String, dynamic>?;
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -58,7 +58,7 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                     if (isVerified)
                       _circleBtn(Icons.calendar_today, () => Navigator.pushNamed(context, '/worker-calendar')),
                     const SizedBox(width: 8),
-                    _circleBtn(Icons.notifications_outlined, () {}),
+                    _circleBtn(Icons.notifications_outlined, () => _showNotifications(context)),
                     const SizedBox(width: 8),
                     _circleBtn(Icons.person_outline, () => Navigator.pushNamed(context, '/profile')),
                   ],
@@ -180,8 +180,9 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
         role: 'worker',
         onTap: (index) {
           setState(() => _navIndex = index);
-          if (index == 1) Navigator.pushNamed(context, '/history');
-          if (index == 2) Navigator.pushNamed(context, '/profile');
+          if (index == 1) Navigator.pushNamed(context, '/worker-assigned');
+          if (index == 2) Navigator.pushNamed(context, '/history');
+          if (index == 3) Navigator.pushNamed(context, '/profile');
         },
       ),
     );
@@ -194,6 +195,146 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
         width: 44, height: 44,
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
         child: Icon(icon, size: 20, color: AppColors.primaryGreen),
+      ),
+    );
+  }
+
+  void _showNotifications(BuildContext context) {
+    final taskProvider = context.read<TaskProvider>();
+    final tasks = taskProvider.workerAssigned;
+    final isVerified = context.read<AuthProvider>().isVerified;
+    
+    final List<Widget> notifications = [];
+    
+    if (!isVerified) {
+      notifications.add(_NotificationItem(
+        message: "Your profile is pending verification. Please complete the verification process.",
+        time: 'System',
+        type: 'warning',
+      ));
+    }
+    
+    for (final task in tasks) {
+      if (task.statusType == 'ASSIGNED') {
+        notifications.add(_NotificationItem(
+          message: "You have been assigned to '${task.title}'.",
+          time: 'Recent',
+          type: 'success',
+        ));
+      } else if (task.statusType == 'IN_PROGRESS') {
+        notifications.add(_NotificationItem(
+          message: "You are currently working on '${task.title}'.",
+          time: 'Recent',
+          type: 'info',
+        ));
+      }
+    }
+    
+    if (notifications.isEmpty) {
+      notifications.add(
+        const Padding(
+          padding: EdgeInsets.all(24.0),
+          child: Center(
+            child: Text('No new notifications.', style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+          ),
+        ),
+      );
+    } else {
+      // Add a general welcome notification at the end
+      notifications.add(_NotificationItem(
+        message: "Welcome to FixPay! We are ready to help you earn.",
+        time: 'System',
+        type: 'info',
+      ));
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.7,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Notifications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+                  IconButton(icon: const Icon(Icons.close, color: AppColors.primaryGreen), onPressed: () => Navigator.pop(context)),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: notifications,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationItem extends StatelessWidget {
+  final String message;
+  final String time;
+  final String type;
+
+  const _NotificationItem({required this.message, required this.time, required this.type});
+
+  @override
+  Widget build(BuildContext context) {
+    IconData icon;
+    Color color;
+
+    switch (type) {
+      case 'success':
+        icon = Icons.check_circle;
+        color = AppColors.successGreen;
+        break;
+      case 'warning':
+        icon = Icons.warning_amber_rounded;
+        color = AppColors.accentGold;
+        break;
+      case 'info':
+      default:
+        icon = Icons.info_outline;
+        color = AppColors.primaryGreen;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(message, style: const TextStyle(fontSize: 14, color: AppColors.primaryGreen, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 4),
+                Text(time, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

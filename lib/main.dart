@@ -31,6 +31,8 @@ import 'package:fixpay_app/features/categories/screens/worker_category_select_sc
 import 'package:fixpay_app/features/tasks/screens/request_form_screen.dart';
 import 'package:fixpay_app/features/tasks/screens/customer_requests_screen.dart';
 import 'package:fixpay_app/features/tasks/screens/worker_task_details_screen.dart';
+import 'package:fixpay_app/features/tasks/screens/task_offers_screen.dart';
+import 'package:fixpay_app/features/tasks/screens/worker_assigned_tasks_screen.dart';
 
 // Chat
 import 'package:fixpay_app/features/chat/screens/chat_screen.dart';
@@ -100,6 +102,8 @@ class FixPayApp extends StatelessWidget {
             '/profile': (_) => const ProfileScreen(),
             '/verification': (_) => const VerificationScreen(),
             '/worker-calendar': (_) => const WorkerCalendarScreen(),
+            '/task-offers': (_) => const TaskOffersScreen(),
+            '/worker-assigned': (_) => const WorkerAssignedTasksScreen(),
           };
 
           final builder = routes[settings.name];

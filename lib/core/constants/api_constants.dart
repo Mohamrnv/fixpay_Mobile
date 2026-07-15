@@ -46,6 +46,7 @@ class ApiConstants {
   static String acceptOffer(String id) => '/offers/$id/accept';
   static String counterOffer(String id) => '/offers/$id/counter';
   static String respondOffer(String id) => '/offers/$id/respond';
+  static String myOfferForTask(String taskId) => '/offers/task/$taskId/my-offer';
 
   // Messages
   static const String sendMessage = '/messages';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fixpay_app/core/constants/app_colors.dart';
 import 'package:fixpay_app/providers/auth_provider.dart';
+import 'package:fixpay_app/providers/task_provider.dart';
 import 'package:fixpay_app/shared/utils/service_icons.dart';
 import 'package:fixpay_app/shared/widgets/bottom_nav_bar.dart';
 
@@ -215,6 +216,51 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   void _showNotifications(BuildContext context) {
+    final taskProvider = context.read<TaskProvider>();
+    final tasks = taskProvider.customerTasks;
+    
+    final List<Widget> notifications = [];
+    
+    for (final task in tasks) {
+      if (task.statusType == 'PENDING') {
+        notifications.add(_NotificationItem(
+          message: "You have new or counter offers on '${task.title}'.",
+          time: 'Recent',
+          type: 'warning',
+        ));
+      } else if (task.statusType == 'ASSIGNED') {
+        notifications.add(_NotificationItem(
+          message: "'${task.title}' was assigned to ${task.workerName ?? 'a worker'}.",
+          time: 'Recent',
+          type: 'success',
+        ));
+      } else if (task.statusType == 'COMPLETED') {
+        notifications.add(_NotificationItem(
+          message: "'${task.title}' has been completed.",
+          time: 'Recent',
+          type: 'success',
+        ));
+      }
+    }
+    
+    if (notifications.isEmpty) {
+      notifications.add(
+        const Padding(
+          padding: EdgeInsets.all(24.0),
+          child: Center(
+            child: Text('No new notifications.', style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+          ),
+        ),
+      );
+    } else {
+      // Add a general welcome notification at the end
+      notifications.add(_NotificationItem(
+        message: "Welcome to FixPay! We are ready to help you.",
+        time: 'System',
+        type: 'info',
+      ));
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -241,12 +287,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(16),
-                children: [
-                  _NotificationItem(message: "Your request 'Plumbing Repair' was assigned.", time: '2 min ago', type: 'success'),
-                  _NotificationItem(message: "Spencer N. sent a counter-offer.", time: '1 hr ago', type: 'warning'),
-                  _NotificationItem(message: "Your verification documents have been approved.", time: '1 day ago', type: 'success'),
-                  _NotificationItem(message: "New job: Deep House Cleaning, posted nearby.", time: '3 days ago', type: 'info'),
-                ],
+                children: notifications,
               ),
             ),
           ],

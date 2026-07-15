@@ -43,13 +43,14 @@ class BottomNavBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: isWorker
-                    ? [
-                        _NavItem(icon: Icons.home, label: 'Jobs', isActive: currentIndex == 0, onTap: () => onTap(0)),
-                        _NavItem(icon: Icons.attach_money, label: 'Earnings', isActive: currentIndex == 1, onTap: () => onTap(1)),
-                        _NavItem(icon: Icons.person, label: 'Account', isActive: currentIndex == 2, onTap: () => onTap(2)),
-                      ]
-                    : [
+                  children: isWorker
+                      ? [
+                          _NavItem(icon: Icons.home, label: 'Jobs', isActive: currentIndex == 0, onTap: () => onTap(0)),
+                          _NavItem(icon: Icons.assignment_turned_in, label: 'My Tasks', isActive: currentIndex == 1, onTap: () => onTap(1)),
+                          _NavItem(icon: Icons.attach_money, label: 'Earnings', isActive: currentIndex == 2, onTap: () => onTap(2)),
+                          _NavItem(icon: Icons.person, label: 'Account', isActive: currentIndex == 3, onTap: () => onTap(3)),
+                        ]
+                      : [
                         _NavItem(icon: Icons.home, label: 'Home', isActive: currentIndex == 0, onTap: () => onTap(0)),
                         _NavItem(icon: Icons.chat_bubble_outline, label: 'Requests', isActive: currentIndex == 1, onTap: () => onTap(1)),
                         _NavItem(icon: Icons.person, label: 'Account', isActive: currentIndex == 2, onTap: () => onTap(2)),

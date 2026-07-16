@@ -4,6 +4,8 @@ import 'package:fixpay_app/shared/utils/service_icons.dart';
 import 'package:fixpay_app/shared/utils/validators.dart';
 import 'package:provider/provider.dart';
 import 'package:fixpay_app/providers/task_provider.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:fixpay_app/core/services/api_service.dart';
 import 'package:fixpay_app/core/constants/api_constants.dart';
 
@@ -25,7 +27,8 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   bool _isLoadingCategories = true;
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 10, minute: 0);
-  bool _hasPhoto = false;
+  File? _selectedImage;
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -59,6 +62,19 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      debugPrint("Error picking image: $e");
+    }
+  }
+
   void _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCategoryId == null) {
@@ -88,6 +104,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
       budget: double.parse(_budgetController.text.trim()),
       location: _locationController.text.trim(),
       scheduledTime: "$dateStr $timeStr",
+      imagePaths: _selectedImage != null ? [_selectedImage!.path] : null,
     );
 
     if (!mounted) return;
@@ -227,20 +244,27 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                     // Photo Upload
                     const Text('Photo Reference (Optional)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primaryGreen)),
                     const SizedBox(height: 4),
-                    _hasPhoto
+                    _selectedImage != null
                         ? Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.primaryGreen, width: 2), color: AppColors.secondaryBeige),
                             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                              const Row(children: [Icon(Icons.check, color: AppColors.primaryGreen, size: 16), SizedBox(width: 8), Text('Photo Attached', style: TextStyle(fontWeight: FontWeight.w500, color: AppColors.primaryGreen))]),
+                              Row(children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.file(_selectedImage!, width: 40, height: 40, fit: BoxFit.cover),
+                                ),
+                                const SizedBox(width: 8),
+                                const Text('Photo Attached', style: TextStyle(fontWeight: FontWeight.w500, color: AppColors.primaryGreen)),
+                              ]),
                               GestureDetector(
-                                onTap: () => setState(() => _hasPhoto = false),
+                                onTap: () => setState(() => _selectedImage = null),
                                 child: Container(padding: const EdgeInsets.all(4), decoration: const BoxDecoration(color: AppColors.errorRed, shape: BoxShape.circle), child: const Icon(Icons.delete, size: 16, color: Colors.white)),
                               ),
                             ]),
                           )
                         : GestureDetector(
-                            onTap: () => setState(() => _hasPhoto = true),
+                            onTap: _pickImage,
                             child: Container(
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(vertical: 12),

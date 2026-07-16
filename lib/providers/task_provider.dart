@@ -89,14 +89,36 @@ class TaskProvider extends ChangeNotifier {
     List<String>? imagePaths,
   }) async {
     try {
-      await _api.post(ApiConstants.createTask, data: {
-        'title': title,
-        'description': description,
-        'categoryId': categoryId,
-        'budget': budget,
-        'location': location,
-        if (scheduledTime != null) 'scheduledTime': scheduledTime,
-      });
+      dynamic data;
+      if (imagePaths != null && imagePaths.isNotEmpty) {
+        final formData = FormData.fromMap({
+          'title': title,
+          'description': description,
+          'categoryId': categoryId,
+          'budget': budget,
+          'location': location,
+          if (scheduledTime != null) 'scheduledTime': scheduledTime,
+        });
+
+        for (var path in imagePaths) {
+          formData.files.add(MapEntry(
+            'images',
+            await MultipartFile.fromFile(path),
+          ));
+        }
+        data = formData;
+      } else {
+        data = {
+          'title': title,
+          'description': description,
+          'categoryId': categoryId,
+          'budget': budget,
+          'location': location,
+          if (scheduledTime != null) 'scheduledTime': scheduledTime,
+        };
+      }
+
+      await _api.post(ApiConstants.createTask, data: data);
       return true;
     } catch (_) {
       return false;
